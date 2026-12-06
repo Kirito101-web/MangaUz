@@ -1,10 +1,12 @@
-# MangaUz 🇺🇿
+# MangaUz — Japanese Manga OCR & Uzbek Translation 🇺🇿
 
-**Japanese manga OCR and Uzbek translation — an open-source Python project.**
+**Open-source manga text recognition and translation for Japanese-to-Uzbek readers.**
+
+*Ochiq kodli manga matnini aniqlash va yapon tilidan o‘zbek tiliga tarjima qilish vositasi.*
 
 MangaUz is a command-line tool that extracts Japanese text from manga page images or PDF files and can translate the recognized text into Uzbek.
 
-## Features
+## Features / Imkoniyatlar
 
 - Preprocess manga images to improve OCR readability.
 - Extract Japanese text with Tesseract OCR.
@@ -13,13 +15,13 @@ MangaUz is a command-line tool that extracts Japanese text from manga page image
 - Save OCR and translation results as UTF-8 text files.
 - Run automated tests with GitHub Actions on pushes and pull requests.
 
-## Project status
+## Project status / Loyiha holati
 
 🚧 **Work in progress — MVP**
 
 The current version extracts text and translates it. It does not yet place translated text back into manga panels or preserve speech-bubble layout. OCR and machine translation quality vary with the scan and text layout.
 
-## Requirements
+## Requirements / Talablar
 
 - Python 3.10+
 - Tesseract OCR and Japanese language data (`jpn`)
@@ -32,7 +34,7 @@ sudo apt update
 sudo apt install tesseract-ocr tesseract-ocr-jpn
 ```
 
-## Installation
+## Installation / O‘rnatish
 
 ```bash
 git clone https://github.com/Kirito101-web/MangaUz.git
@@ -42,7 +44,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## Usage
+## Usage / Foydalanish
 
 OCR a manga image:
 
@@ -68,7 +70,7 @@ Process only pages 3 through 8:
 python main.py manga-volume.pdf --pages 3-8 --translate --output output/pages-3-8.txt
 ```
 
-## Tests
+## Tests / Testlar
 
 Run the test suite locally:
 
@@ -99,7 +101,7 @@ MangaUz/
 └── README.md
 ```
 
-## Notes
+## Notes / Eslatmalar
 
 - OCR quality depends on scan resolution, font, page layout, and image quality.
 - PDF pages are rendered locally before OCR.
@@ -107,10 +109,10 @@ MangaUz/
 - Use manga files you have permission to process. MangaUz does not download copyrighted manga.
 - Review machine translations before publishing them.
 
-## Contributing
+## Contributing / Hissa qo‘shish
 
 Issues and pull requests are welcome. Please include reproduction steps when reporting a bug.
 
-## License
+## License / Litsenziya
 
 MIT. See [LICENSE](LICENSE).
