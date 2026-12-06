@@ -8,15 +8,16 @@ MangaUz is a command-line tool that extracts Japanese text from manga page image
 
 - Preprocess manga images to improve OCR readability.
 - Extract Japanese text with Tesseract OCR.
-- Process individual image files and PDF page ranges.
+- Process individual image files and selected PDF page ranges.
 - Translate recognized text into Uzbek.
 - Save OCR and translation results as UTF-8 text files.
+- Run automated tests with GitHub Actions on pushes and pull requests.
 
 ## Project status
 
 🚧 **Work in progress — MVP**
 
-The current version extracts text and translates it. It does not yet place translated text back into manga panels or preserve speech-bubble layout.
+The current version extracts text and translates it. It does not yet place translated text back into manga panels or preserve speech-bubble layout. OCR and machine translation quality vary with the scan and text layout.
 
 ## Requirements
 
@@ -67,10 +68,23 @@ Process only pages 3 through 8:
 python main.py manga-volume.pdf --pages 3-8 --translate --output output/pages-3-8.txt
 ```
 
+## Tests
+
+Run the test suite locally:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+GitHub Actions runs the same test suite for pushes to `main`, pull requests targeting `main`, and manual workflow dispatches.
+
 ## Project structure
 
 ```text
 MangaUz/
+├── .github/
+│   └── workflows/
+│       └── tests.yml
 ├── mangauz/
 │   ├── __init__.py
 │   ├── image_processor.py
@@ -92,12 +106,6 @@ MangaUz/
 - Translation uses an online service through `deep-translator`; an internet connection is required.
 - Use manga files you have permission to process. MangaUz does not download copyrighted manga.
 - Review machine translations before publishing them.
-
-## Tests
-
-```bash
-python -m unittest discover -s tests -v
-```
 
 ## Contributing
 
