@@ -2,12 +2,13 @@
 
 **Japanese manga OCR and Uzbek translation — an open-source Python project.**
 
-MangaUz is a command-line tool for extracting Japanese text from manga page images and optionally translating the recognized text into Uzbek.
+MangaUz is a command-line tool that extracts Japanese text from manga page images or PDF files and can translate the recognized text into Uzbek.
 
 ## Features
 
 - Preprocess manga images to improve OCR readability.
 - Extract Japanese text with Tesseract OCR.
+- Process individual image files and PDF page ranges.
 - Translate recognized text into Uzbek.
 - Save OCR and translation results as UTF-8 text files.
 
@@ -15,16 +16,15 @@ MangaUz is a command-line tool for extracting Japanese text from manga page imag
 
 🚧 **Work in progress — MVP**
 
-The first version focuses on a simple image-to-text workflow. It does not yet edit text back into manga panels or preserve speech-bubble layout.
+The current version extracts text and translates it. It does not yet place translated text back into manga panels or preserve speech-bubble layout.
 
 ## Requirements
 
 - Python 3.10+
-- Tesseract OCR
-- Tesseract Japanese language data (`jpn`)
+- Tesseract OCR and Japanese language data (`jpn`)
 - Python packages in `requirements.txt`
 
-### Install Tesseract (Kali Linux / Debian / Ubuntu)
+### Install system dependencies (Kali Linux / Debian / Ubuntu)
 
 ```bash
 sudo apt update
@@ -43,22 +43,28 @@ pip install -r requirements.txt
 
 ## Usage
 
-Recognize Japanese text:
+OCR a manga image:
 
 ```bash
-python main.py path/to/page.jpg
+python main.py manga-page.jpg
 ```
 
-Recognize and translate to Uzbek:
+OCR and translate an image:
 
 ```bash
-python main.py path/to/page.jpg --translate
+python main.py manga-page.jpg --translate
 ```
 
-Save results:
+Process an entire PDF:
 
 ```bash
-python main.py path/to/page.jpg --translate --output output/result.txt
+python main.py manga-volume.pdf --translate --output output/volume.txt
+```
+
+Process only pages 3 through 8:
+
+```bash
+python main.py manga-volume.pdf --pages 3-8 --translate --output output/pages-3-8.txt
 ```
 
 ## Project structure
@@ -69,6 +75,7 @@ MangaUz/
 │   ├── __init__.py
 │   ├── image_processor.py
 │   ├── ocr.py
+│   ├── pdf_processor.py
 │   └── translator.py
 ├── tests/
 │   └── test_basic.py
@@ -80,10 +87,17 @@ MangaUz/
 
 ## Notes
 
-- OCR quality depends on image resolution, font, page layout, and image quality.
+- OCR quality depends on scan resolution, font, page layout, and image quality.
+- PDF pages are rendered locally before OCR.
 - Translation uses an online service through `deep-translator`; an internet connection is required.
-- Use manga images you have permission to process. MangaUz does not download copyrighted manga.
+- Use manga files you have permission to process. MangaUz does not download copyrighted manga.
 - Review machine translations before publishing them.
+
+## Tests
+
+```bash
+python -m unittest discover -s tests -v
+```
 
 ## Contributing
 
