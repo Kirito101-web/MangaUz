@@ -1,5 +1,6 @@
 """PDF page rendering and OCR helpers."""
 
+from io import BytesIO
 from pathlib import Path
 
 import fitz
@@ -26,16 +27,16 @@ def extract_pdf_pages(
 
     results = []
     try:
-        document = fitz.open(path)
-        with document:
+        with fitz.open(path) as document:
             if start_page > document.page_count:
                 raise ValueError(f"PDF has only {document.page_count} pages")
             final_page = min(end_page or document.page_count, document.page_count)
             for page_index in range(start_page - 1, final_page):
                 page = document.load_page(page_index)
                 pixmap = page.get_pixmap(dpi=dpi, alpha=False)
-                image = Image.frombytes("RGB", (pixmap.width, pixmap.height), pixmap.samples)
-                text = extract_text_from_image(image, language=language)
+                image_bytes = pixmap.tobytes("png")
+                with Image.open(BytesIO(image_bytes)) as image:
+                    text = extract_text_from_image(image, language=language)
                 results.append((page_index + 1, text))
     except fitz.FileDataError as exc:
         raise ValueError("The PDF is invalid or cannot be opened") from exc
