@@ -306,9 +306,10 @@ class MangaUzWindow(QMainWindow):
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
         if self.page_image is not None:
-            data = self.page_image.tobytes("raw", "RGB")
-            qimage = QImage(data, self.page_image.width, self.page_image.height,
-                            self.page_image.width * 3, QImage.Format_RGB888).copy()
+            display_image = render_region_overlay(self.page_image, self.detected_regions) if self.detected_regions else self.page_image
+            data = display_image.tobytes("raw", "RGB")
+            qimage = QImage(data, display_image.width, display_image.height,
+                            display_image.width * 3, QImage.Format_RGB888).copy()
             self.preview.setPixmap(QPixmap.fromImage(qimage).scaled(
                 self.preview.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation
             ))
