@@ -37,6 +37,8 @@ from PySide6.QtWidgets import (
 )
 
 from mangauz.ocr import extract_text_from_image
+from mangauz.ocr_regions import detect_ocr_regions
+from mangauz.layout import render_region_overlay
 from mangauz.translator import translate_text
 
 
@@ -57,6 +59,7 @@ class MangaUzWindow(QMainWindow):
         self.page_index = 0
         self.page_count = 1
         self.page_image: Image.Image | None = None
+        self.detected_regions = []
         self._build_ui()
         self._apply_style()
 
@@ -86,7 +89,7 @@ class MangaUzWindow(QMainWindow):
 
         action_row = QHBoxLayout()
         for label, callback in [
-            ("Detect", self.not_implemented),
+            ("Detect", self.detect_regions),
             ("Recognize", self.recognize),
             ("Translate", self.translate),
             ("Segment", self.not_implemented),
@@ -286,6 +289,7 @@ class MangaUzWindow(QMainWindow):
                 with Image.open(self.current_path) as opened:
                     image = opened.convert("RGB").copy()
             self.page_image = image
+            self.detected_regions = []
             data = image.tobytes("raw", "RGB")
             qimage = QImage(data, image.width, image.height, image.width * 3, QImage.Format_RGB888).copy()
             pixmap = QPixmap.fromImage(qimage)
@@ -316,6 +320,31 @@ class MangaUzWindow(QMainWindow):
             self.load_page()
             self.source_text.clear()
             self.translated_text.clear()
+
+    def detect_regions(self) -> None:
+        if self.page_image is None:
+            self.statusBar().showMessage("Open an image or PDF first")
+            return
+        language = {"Japanese": "jpn", "English": "eng", "Chinese": "chi_sim"}.get(
+            self.source_language.currentText(), "jpn"
+        )
+        QApplication.setOverrideCursor(Qt.WaitCursor)
+        try:
+            self.detected_regions = detect_ocr_regions(self.page_image, language=language)
+            display_image = render_region_overlay(self.page_image, self.detected_regions)
+            data = display_image.tobytes("raw", "RGB")
+            qimage = QImage(data, display_image.width, display_image.height,
+                            display_image.width * 3, QImage.Format_RGB888).copy()
+            self.preview.setPixmap(QPixmap.fromImage(qimage).scaled(
+                self.preview.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation
+            ))
+            self.statusBar().showMessage(
+                f"Detected {len(self.detected_regions)} text boxes — review the proposals"
+            )
+        except Exception as exc:
+            self.show_error(str(exc))
+        finally:
+            QApplication.restoreOverrideCursor()
 
     def recognize(self) -> None:
         if self.page_image is None:
