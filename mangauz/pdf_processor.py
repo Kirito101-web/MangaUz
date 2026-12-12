@@ -6,6 +6,7 @@ from pathlib import Path
 import fitz
 from PIL import Image
 
+from config import OCR_LANGUAGE
 from .ocr import extract_text_from_image
 
 
@@ -13,7 +14,7 @@ def extract_pdf_pages(
     pdf_path: str | Path,
     start_page: int = 1,
     end_page: int | None = None,
-    language: str = "jpn",
+    language: str = OCR_LANGUAGE,
     dpi: int = 220,
 ) -> list[tuple[int, str]]:
     """Render a one-based PDF page range and return (page number, OCR text)."""

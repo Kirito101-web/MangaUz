@@ -46,9 +46,10 @@ class PdfProcessorTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             pdf_path = Path(directory) / "sample.pdf"
             self.create_pdf(pdf_path)
-            with patch("mangauz.pdf_processor.extract_text_from_image", return_value="recognized"):
+            with patch("mangauz.pdf_processor.extract_text_from_image", return_value="recognized") as mocked:
                 result = extract_pdf_pages(pdf_path, start_page=2, end_page=3)
         self.assertEqual(result, [(2, "recognized"), (3, "recognized")])
+        self.assertEqual(mocked.call_args.kwargs["language"], "jpn")
 
     def test_rejects_page_range_beyond_document(self):
         with tempfile.TemporaryDirectory() as directory:
