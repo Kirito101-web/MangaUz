@@ -6,7 +6,7 @@ from pathlib import Path
 import fitz
 from PIL import Image
 
-from config import OCR_LANGUAGE
+from config import OCR_BACKEND, OCR_LANGUAGE
 from .ocr import extract_text_from_image
 
 
@@ -16,6 +16,7 @@ def extract_pdf_pages(
     end_page: int | None = None,
     language: str = OCR_LANGUAGE,
     dpi: int = 220,
+    backend: str = OCR_BACKEND,
 ) -> list[tuple[int, str]]:
     """Render a one-based PDF page range and return (page number, OCR text)."""
     path = Path(pdf_path)
@@ -37,7 +38,9 @@ def extract_pdf_pages(
                 pixmap = page.get_pixmap(dpi=dpi, alpha=False)
                 image_bytes = pixmap.tobytes("png")
                 with Image.open(BytesIO(image_bytes)) as image:
-                    text = extract_text_from_image(image, language=language)
+                    text = extract_text_from_image(
+                        image, language=language, backend=backend
+                    )
                 results.append((page_index + 1, text))
     except fitz.FileDataError as exc:
         raise ValueError("The PDF is invalid or cannot be opened") from exc

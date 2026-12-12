@@ -9,7 +9,8 @@ MangaUz includes a command-line OCR tool and an early desktop workspace for load
 ## Features / Imkoniyatlar
 
 - Preprocess manga images to improve OCR readability.
-- Extract Japanese text with Tesseract OCR.
+- Use manga-specialized Manga OCR for Japanese when the optional backend is installed.
+- Keep Tesseract as a lightweight fallback and for other configured source languages.
 - Process individual image files and selected PDF page ranges.
 - Translate recognized text into Uzbek.
 - Save CLI OCR and translation results as UTF-8 text files.
@@ -20,12 +21,12 @@ MangaUz includes a command-line OCR tool and an early desktop workspace for load
 
 🚧 **Work in progress — MVP**
 
-The desktop interface is an initial UI milestone. Image/PDF loading, page preview, OCR and single-page translation are connected to the existing backend. Detect, Segment, Clean, Render and multi-page Translate All controls are currently placeholders; speech-bubble detection, inpainting and placing translated text back onto the manga page are not implemented yet. OCR and machine translation quality vary with the scan and text layout.
+The desktop interface is an initial UI milestone. Image/PDF loading, page preview, OCR and single-page translation are connected to the existing backend. Detect, Segment, Clean, Render and multi-page Translate All controls are currently placeholders; speech-bubble detection, inpainting and placing translated text back onto the manga page are not implemented yet. Manga OCR improves Japanese text recognition but does not provide word coordinates or solve translation placement.
 
 ## Requirements / Talablar
 
 - Python 3.10+
-- Tesseract OCR and Japanese language data (`jpn`)
+- Tesseract OCR and Japanese language data (`jpn`) for the fallback backend
 - Python packages in `requirements.txt`
 
 ### Install system dependencies (Kali Linux / Debian / Ubuntu)
@@ -45,6 +46,16 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
+### Optional: install manga-specialized Japanese OCR
+
+Manga OCR is an Apache-2.0 open-source project designed for vertical/horizontal Japanese manga text, furigana and varied lettering. It downloads model weights (about 400 MB) on first use and requires PyTorch/Transformers.
+
+```bash
+pip install -r requirements-manga-ocr.txt
+```
+
+The default `auto` backend uses Manga OCR for Japanese if installed; otherwise it falls back to Tesseract. Set `MANGAUZ_OCR_BACKEND=tesseract` to force Tesseract.
+
 ## Desktop application / Grafik ilova
 
 Launch the desktop workspace:
@@ -57,10 +68,16 @@ Open one or more manga images or PDF files with **Open**. Select a file in the l
 
 ## CLI usage / Terminal orqali foydalanish
 
-OCR a manga image:
+OCR a manga image (auto-select the Japanese engine):
 
 ```bash
 python main.py manga-page.jpg
+```
+
+Force the Tesseract fallback:
+
+```bash
+python main.py manga-page.jpg --ocr-backend tesseract
 ```
 
 OCR and translate an image:
@@ -69,13 +86,7 @@ OCR and translate an image:
 python main.py manga-page.jpg --translate
 ```
 
-Process an entire PDF:
-
-```bash
-python main.py manga-volume.pdf --translate --output output/volume.txt
-```
-
-Process only pages 3 through 8:
+Process selected PDF pages:
 
 ```bash
 python main.py manga-volume.pdf --pages 3-8 --translate --output output/pages-3-8.txt
@@ -91,31 +102,10 @@ python -m unittest discover -s tests -v
 
 GitHub Actions runs the same test suite for pushes to `main`, pull requests targeting `main`, and manual workflow dispatches.
 
-## Project structure
-
-```text
-MangaUz/
-├── .github/
-│   └── workflows/
-│       └── tests.yml
-├── mangauz/
-│   ├── __init__.py
-│   ├── gui.py
-│   ├── image_processor.py
-│   ├── ocr.py
-│   ├── pdf_processor.py
-│   └── translator.py
-├── tests/
-├── config.py
-├── main.py
-├── run_gui.py
-├── requirements.txt
-└── README.md
-```
-
 ## Notes / Eslatmalar
 
-- OCR quality depends on scan resolution, font, page layout, and image quality.
+- Manga OCR recognizes a whole crop/bubble but does not return word bounding boxes; it complements, rather than replaces, the geometry and region-detection modules.
+- OCR quality depends on scan resolution, font, page layout, and image quality. Manga OCR can hallucinate text on blank crops, so region detection and human review remain important.
 - PDF pages are rendered locally before OCR.
 - Translation uses an online service through `deep-translator`; an internet connection is required.
 - Use manga files you have permission to process. MangaUz does not download copyrighted manga.
