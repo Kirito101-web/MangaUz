@@ -1,7 +1,6 @@
 """OCR-guided text region proposals for manga pages."""
 from __future__ import annotations
 
-from dataclasses import replace
 from PIL import Image
 import numpy as np
 import pytesseract

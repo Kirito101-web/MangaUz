@@ -353,7 +353,10 @@ class MangaUzWindow(QMainWindow):
             return
         QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
-            result = extract_text_from_image(self.page_image)
+            language = {"Japanese": "jpn", "English": "eng", "Chinese": "chi_sim"}.get(
+                self.source_language.currentText(), "jpn"
+            )
+            result = extract_text_from_image(self.page_image, language=language)
             self.source_text.setPlainText(result)
             self.statusBar().showMessage("OCR completed")
         except Exception as exc:
