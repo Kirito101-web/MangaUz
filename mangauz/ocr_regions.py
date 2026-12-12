@@ -4,6 +4,7 @@ from __future__ import annotations
 from PIL import Image
 import numpy as np
 import pytesseract
+from pytesseract import Output
 
 from mangauz.layout import TextRegion
 
