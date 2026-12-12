@@ -2,7 +2,6 @@
 
 import unittest
 
-import numpy as np
 from PIL import Image, ImageDraw
 
 from mangauz.layout import detect_text_regions, render_region_overlay
@@ -13,7 +12,7 @@ class LayoutDetectionTests(unittest.TestCase):
         image = Image.new("RGB", (600, 800), "white")
         draw = ImageDraw.Draw(image)
         # Two high-contrast lettering groups at distinct positions.
-        for x, y in [(100, 120), (120, 120), (140, 120), (380, 420), (400, 420)]:
+        for x, y in [(100, 120), (120, 120), (140, 120), (380, 120), (400, 120)]:
             draw.rectangle((x, y, x + 9, y + 18), fill="black")
         return image
 
