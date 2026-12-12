@@ -17,8 +17,8 @@ class OCRGroupingTests(unittest.TestCase):
 
     def test_groups_vertical_words_top_to_bottom(self):
         words = [
-            OCRWord("日", (100, 30, 12, 14), 90, "vertical"),
-            OCRWord("本", (101, 5, 11, 14), 80, "vertical"),
+            OCRWord("日", (100, 5, 12, 14), 90, "vertical"),
+            OCRWord("本", (101, 30, 11, 14), 80, "vertical"),
             OCRWord("語", (60, 5, 12, 14), 85, "vertical"),
         ]
         lines = group_ocr_words(words)
