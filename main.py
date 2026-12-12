@@ -3,7 +3,8 @@
 import argparse
 from pathlib import Path
 
-from mangauz.ocr import extract_text
+from config import OCR_BACKEND
+from mangauz.ocr import SUPPORTED_BACKENDS, extract_text
 from mangauz.pdf_processor import extract_pdf_pages
 from mangauz.translator import translate_text
 
@@ -27,6 +28,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--translate", action="store_true", help="Translate OCR text into Uzbek")
     parser.add_argument("--pages", type=parse_page_range, help="PDF page range, for example 1-5")
     parser.add_argument("--output", help="Save results to a UTF-8 text file")
+    parser.add_argument(
+        "--ocr-backend",
+        choices=sorted(SUPPORTED_BACKENDS),
+        default=OCR_BACKEND,
+        help="OCR engine: auto prefers Manga OCR for Japanese when installed",
+    )
     return parser
 
 
@@ -37,11 +44,13 @@ def main() -> int:
     try:
         if source.suffix.lower() == ".pdf":
             start, end = args.pages if args.pages else (1, None)
-            page_results = extract_pdf_pages(source, start_page=start, end_page=end)
+            page_results = extract_pdf_pages(
+                source, start_page=start, end_page=end, backend=args.ocr_backend
+            )
         else:
             if args.pages:
                 raise ValueError("--pages can only be used with PDF files")
-            page_results = [(1, extract_text(source))]
+            page_results = [(1, extract_text(source, backend=args.ocr_backend))]
 
         sections = []
         for page_number, japanese_text in page_results:
