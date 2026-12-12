@@ -4,7 +4,7 @@
 
 *Ochiq kodli manga matnini aniqlash va yapon tilidan o‘zbek tiliga tarjima qilish vositasi.*
 
-MangaUz is a command-line tool that extracts Japanese text from manga page images or PDF files and can translate the recognized text into Uzbek.
+MangaUz includes a command-line OCR tool and an early desktop workspace for loading manga images/PDFs, recognizing Japanese text and translating it into Uzbek.
 
 ## Features / Imkoniyatlar
 
@@ -12,14 +12,15 @@ MangaUz is a command-line tool that extracts Japanese text from manga page image
 - Extract Japanese text with Tesseract OCR.
 - Process individual image files and selected PDF page ranges.
 - Translate recognized text into Uzbek.
-- Save OCR and translation results as UTF-8 text files.
+- Save CLI OCR and translation results as UTF-8 text files.
+- Desktop interface with a project file list, manga page preview, page navigation, OCR and translation panels.
 - Run automated tests with GitHub Actions on pushes and pull requests.
 
 ## Project status / Loyiha holati
 
 🚧 **Work in progress — MVP**
 
-The current version extracts text and translates it. It does not yet place translated text back into manga panels or preserve speech-bubble layout. OCR and machine translation quality vary with the scan and text layout.
+The desktop interface is an initial UI milestone. Image/PDF loading, page preview, OCR and single-page translation are connected to the existing backend. Detect, Segment, Clean, Render and multi-page Translate All controls are currently placeholders; speech-bubble detection, inpainting and placing translated text back onto the manga page are not implemented yet. OCR and machine translation quality vary with the scan and text layout.
 
 ## Requirements / Talablar
 
@@ -44,7 +45,17 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## Usage / Foydalanish
+## Desktop application / Grafik ilova
+
+Launch the desktop workspace:
+
+```bash
+python run_gui.py
+```
+
+Open one or more manga images or PDF files with **Open**. Select a file in the left panel, navigate PDF pages below the preview, then use **Recognize** and **Translate**. The first desktop version processes the selected page; the remaining workflow buttons will be connected in later milestones.
+
+## CLI usage / Terminal orqali foydalanish
 
 OCR a manga image:
 
@@ -89,14 +100,15 @@ MangaUz/
 │       └── tests.yml
 ├── mangauz/
 │   ├── __init__.py
+│   ├── gui.py
 │   ├── image_processor.py
 │   ├── ocr.py
 │   ├── pdf_processor.py
 │   └── translator.py
 ├── tests/
-│   └── test_basic.py
 ├── config.py
 ├── main.py
+├── run_gui.py
 ├── requirements.txt
 └── README.md
 ```
