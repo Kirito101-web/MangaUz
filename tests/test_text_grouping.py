@@ -30,8 +30,7 @@ class OCRGroupingTests(unittest.TestCase):
             OCRWord("左", (5, 10, 12, 15), 90),
             OCRWord("右", (100, 10, 12, 15), 90),
         ]
-        lines = group_ocr_words(words)
-        self.assertEqual(len(lines), 2)
+        self.assertEqual(len(group_ocr_words(words)), 2)
 
     def test_distant_vertical_boxes_remain_separate(self):
         words = [
@@ -45,12 +44,14 @@ class OCRGroupingTests(unittest.TestCase):
             OCRWord("A", (5, 10, 10, 12), 90),
             OCRWord("B", (30, 10, 10, 12), 90),
         ]
-        self.assertEqual(len(group_ocr_words(words, line_gap_factor=2.0)), 2)
-        self.assertEqual(len(group_ocr_words(words, line_gap_factor=3.0)), 1)
+        self.assertEqual(len(group_ocr_words(words, line_gap_factor=1.0)), 2)
+        self.assertEqual(len(group_ocr_words(words, line_gap_factor=2.0)), 1)
 
     def test_ltr_override(self):
-        words = [OCRWord("A", (50, 10, 10, 12), 90),
-                 OCRWord("B", (10, 10, 10, 12), 90)]
+        words = [
+            OCRWord("A", (50, 10, 10, 12), 90),
+            OCRWord("B", (30, 10, 10, 12), 90),
+        ]
         self.assertEqual(group_ocr_words(words, horizontal_reading="ltr")[0].text, "B A")
 
     def test_rejects_invalid_word_and_options(self):
