@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage, QPixmap
-from PySide6.QtWidgets import (
+from PySide6.QtWidgets import (\n    QInputDialog,
     QApplication,
     QComboBox,
     QFileDialog,
@@ -41,7 +41,7 @@ from mangauz.ocr import extract_text_from_image
 from mangauz.bubbles import detect_speech_bubbles, render_bubble_overlay
 from mangauz.ocr_regions import detect_ocr_regions
 from mangauz.layout import render_region_overlay
-from mangauz.translator import translate_text
+from mangauz.translator import translate_text\nfrom mangauz.cleaning import build_bubble_text_mask, inpaint_bubble_text\nfrom mangauz.typesetting import parse_bubble_text, render_bubble_text
 
 
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"}
@@ -445,7 +445,21 @@ class MangaUzWindow(QMainWindow):
             target = {"O‘zbek": "uz", "English": "en", "Русский": "ru"}.get(
                 self.target_language.currentText(), "uz"
             )
-            result = translate_text(text, target_language=target)
+            if self.detected_bubbles and all(
+                line.strip().startswith("[") for line in text.splitlines() if line.strip()
+            ):
+                translated_lines = []
+                for line in text.splitlines():
+                    if not line.strip():
+                        continue
+                    import re
+                    match = re.match(r"^\\s*\\[(\\d+)\\]\\s*(.*?)\\s*$", line)
+                    if match:
+                        translated = translate_text(match.group(2), target_language=target)
+                        translated_lines.append(f"[{match.group(1)}] {translated}")
+                result = "\\n".join(translated_lines)
+            else:
+                result = translate_text(text, target_language=target)
             self.translated_text.setPlainText(result)
             self.statusBar().showMessage("Translation completed")
         except Exception as exc:
@@ -466,6 +480,77 @@ class MangaUzWindow(QMainWindow):
         else:
             self.recognize()
             self.translate()
+
+    def clean_bubbles(self) -> None:
+        """Preview heuristic bubble cleanup without changing the original page."""
+        if self.page_image is None or not self.detected_bubbles:
+            self.statusBar().showMessage("Open a page and run Bubbles first")
+            return
+        QApplication.setOverrideCursor(Qt.WaitCursor)
+        try:
+            cleaned = self.page_image.copy()
+            combined = np.zeros((cleaned.height, cleaned.width), dtype=np.uint8)
+            for bubble in self.detected_bubbles:
+                combined = np.maximum(combined, build_bubble_text_mask(cleaned, bubble))
+            self.cleaned_image = inpaint_bubble_text(cleaned, combined)
+            self.rendered_image = None
+            self._show_page_image(self.cleaned_image)
+            self.statusBar().showMessage(
+                "Cleanup preview ready — heuristic mask; original file is unchanged"
+            )
+        except Exception as exc:
+            self.show_error(str(exc))
+        finally:
+            QApplication.restoreOverrideCursor()
+
+    def render_bubbles(self) -> None:
+        """Typeset [bubble_id] translations into the matching safe interiors."""
+        if self.page_image is None or not self.detected_bubbles:
+            self.statusBar().showMessage("Open a page and run Bubbles first")
+            return
+        translations = parse_bubble_text(self.translated_text.toPlainText())
+        if not translations:
+            self.statusBar().showMessage("Translate bubble OCR first; expected [ID] text lines")
+            return
+        base = self.cleaned_image or self.page_image
+        try:
+            self.rendered_image = render_bubble_text(
+                base,
+                self.detected_bubbles,
+                translations,
+                font_size=self.font_size.value(),
+                outline=self.outline_button.isChecked(),
+            )
+            self._show_page_image(self.rendered_image)
+            self.statusBar().showMessage(
+                f"Rendered text into {len(translations)} bubble(s) — export to save a copy"
+            )
+        except Exception as exc:
+            self.show_error(str(exc))
+
+    def export_rendered_image(self) -> None:
+        image = self.rendered_image or self.cleaned_image
+        if image is None:
+            self.statusBar().showMessage("Clean or render a page before exporting")
+            return
+        path, _ = QFileDialog.getSaveFileName(
+            self, "Export processed manga page", "mangauz-page.png", "PNG image (*.png)"
+        )
+        if path:
+            try:
+                image.save(path, format="PNG")
+                self.statusBar().showMessage(f"Saved {path}")
+            except Exception as exc:
+                self.show_error(str(exc))
+
+    def _show_page_image(self, image: Image.Image) -> None:
+        data = image.convert("RGB").tobytes("raw", "RGB")
+        qimage = QImage(
+            data, image.width, image.height, image.width * 3, QImage.Format_RGB888
+        ).copy()
+        self.preview.setPixmap(QPixmap.fromImage(qimage).scaled(
+            self.preview.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation
+        ))
 
     def not_implemented(self) -> None:
         QMessageBox.information(
