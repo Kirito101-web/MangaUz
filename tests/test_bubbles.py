@@ -13,7 +13,7 @@ class SpeechBubbleDetectionTests(unittest.TestCase):
         image = Image.new("RGB", (500, 400), "white")
         draw = ImageDraw.Draw(image)
         draw.ellipse((70, 70, 250, 190), fill="white", outline="black", width=5)
-        draw.ellipse((300, 220, 430, 330), fill="white", outline="black", width=5)
+        draw.ellipse((300, 70, 430, 190), fill="white", outline="black", width=5)
         return image
 
     def test_detects_closed_light_balloons(self):
@@ -35,6 +35,15 @@ class SpeechBubbleDetectionTests(unittest.TestCase):
     def test_manga_order_is_right_to_left(self):
         regions = detect_speech_bubbles(self.make_page(), reading_order="manga")
         self.assertGreater(regions[0].bbox[0], regions[1].bbox[0])
+
+    def test_rows_are_ordered_top_to_bottom(self):
+        image = Image.new("RGB", (500, 500), "white")
+        draw = ImageDraw.Draw(image)
+        draw.ellipse((70, 70, 220, 180), fill="white", outline="black", width=5)
+        draw.ellipse((70, 280, 220, 390), fill="white", outline="black", width=5)
+        regions = detect_speech_bubbles(image)
+        self.assertEqual(len(regions), 2)
+        self.assertLess(regions[0].bbox[1], regions[1].bbox[1])
 
     def test_ltr_order_is_left_to_right(self):
         regions = detect_speech_bubbles(self.make_page(), reading_order="ltr")
