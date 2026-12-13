@@ -37,6 +37,7 @@ from PySide6.QtWidgets import (
 )
 
 from mangauz.ocr import extract_text_from_image
+from mangauz.bubbles import detect_speech_bubbles, render_bubble_overlay
 from mangauz.ocr_regions import detect_ocr_regions
 from mangauz.layout import render_region_overlay
 from mangauz.translator import translate_text
@@ -60,6 +61,7 @@ class MangaUzWindow(QMainWindow):
         self.page_count = 1
         self.page_image: Image.Image | None = None
         self.detected_regions = []
+        self.detected_bubbles = []
         self._build_ui()
         self._apply_style()
 
@@ -89,7 +91,8 @@ class MangaUzWindow(QMainWindow):
 
         action_row = QHBoxLayout()
         for label, callback in [
-            ("Detect", self.detect_regions),
+            ("Detect Text", self.detect_regions),
+            ("Bubbles", self.detect_bubbles),
             ("Recognize", self.recognize),
             ("Translate", self.translate),
             ("Segment", self.not_implemented),
@@ -290,6 +293,7 @@ class MangaUzWindow(QMainWindow):
                     image = opened.convert("RGB").copy()
             self.page_image = image
             self.detected_regions = []
+            self.detected_bubbles = []
             data = image.tobytes("raw", "RGB")
             qimage = QImage(data, image.width, image.height, image.width * 3, QImage.Format_RGB888).copy()
             pixmap = QPixmap.fromImage(qimage)
@@ -306,7 +310,12 @@ class MangaUzWindow(QMainWindow):
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
         if self.page_image is not None:
-            display_image = render_region_overlay(self.page_image, self.detected_regions) if self.detected_regions else self.page_image
+            if self.detected_bubbles:
+                display_image = render_bubble_overlay(self.page_image, self.detected_bubbles)
+            elif self.detected_regions:
+                display_image = render_region_overlay(self.page_image, self.detected_regions)
+            else:
+                display_image = self.page_image
             data = display_image.tobytes("raw", "RGB")
             qimage = QImage(data, display_image.width, display_image.height,
                             display_image.width * 3, QImage.Format_RGB888).copy()
@@ -341,6 +350,30 @@ class MangaUzWindow(QMainWindow):
             ))
             self.statusBar().showMessage(
                 f"Detected {len(self.detected_regions)} text boxes — review the proposals"
+            )
+        except Exception as exc:
+            self.show_error(str(exc))
+        finally:
+            QApplication.restoreOverrideCursor()
+
+    def detect_bubbles(self) -> None:
+        """Find candidate speech balloons and show a review overlay."""
+        if self.page_image is None:
+            self.statusBar().showMessage("Open an image or PDF first")
+            return
+        QApplication.setOverrideCursor(Qt.WaitCursor)
+        try:
+            self.detected_bubbles = detect_speech_bubbles(self.page_image)
+            self.detected_regions = []
+            display_image = render_bubble_overlay(self.page_image, self.detected_bubbles)
+            data = display_image.tobytes("raw", "RGB")
+            qimage = QImage(data, display_image.width, display_image.height,
+                            display_image.width * 3, QImage.Format_RGB888).copy()
+            self.preview.setPixmap(QPixmap.fromImage(qimage).scaled(
+                self.preview.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation
+            ))
+            self.statusBar().showMessage(
+                f"Found {len(self.detected_bubbles)} candidate bubbles — review before editing"
             )
         except Exception as exc:
             self.show_error(str(exc))
