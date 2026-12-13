@@ -341,6 +341,7 @@ class MangaUzWindow(QMainWindow):
         QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
             self.detected_regions = detect_ocr_regions(self.page_image, language=language)
+            self.detected_bubbles = []
             display_image = render_region_overlay(self.page_image, self.detected_regions)
             data = display_image.tobytes("raw", "RGB")
             qimage = QImage(data, display_image.width, display_image.height,
