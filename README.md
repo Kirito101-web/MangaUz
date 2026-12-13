@@ -22,7 +22,7 @@ MangaUz includes a command-line OCR tool and an early desktop workspace for load
 
 🚧 **Work in progress — MVP**
 
-The desktop interface is an initial UI milestone. Image/PDF loading, page preview, OCR and single-page translation are connected to the existing backend. Text-region detection, Segment, Clean, Render and multi-page Translate All are still incomplete. The experimental Bubbles action proposes closed, light speech balloons using classical geometry; it does not yet detect borderless/dark balloons, captions or SFX. Inpainting and placing translated text back onto the manga page are not implemented yet. Manga OCR improves Japanese text recognition but does not provide word coordinates or solve translation placement.
+The desktop interface is an initial UI milestone. Image/PDF loading, page preview, OCR and single-page translation are connected to the existing backend. Text-region detection, Segment, Clean, Render and multi-page Translate All are still incomplete. The experimental Bubbles action proposes closed, light speech balloons using classical geometry; it does not yet detect borderless/dark balloons, captions or SFX. A conservative threshold-based cleanup helper can build a mask inside a bubble's safe interior and inpaint only reviewed pixels; dark artwork details inside balloons can still be mistaken for text. Placing translated text back onto the manga page is not implemented yet. Manga OCR improves Japanese text recognition but does not provide word coordinates or solve translation placement.
 
 ## Requirements / Talablar
 
