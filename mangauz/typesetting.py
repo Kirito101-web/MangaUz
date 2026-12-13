@@ -120,7 +120,7 @@ def render_bubble_text(
         patch = base.crop((left, top, right, bottom)).convert("RGBA")
         patch.alpha_composite(layer)
         rendered = patch.convert("RGB")
-        original = np.asarray(base)
+        original = np.asarray(base).copy()
         replacement = np.asarray(rendered)
         original[top:bottom, left:right][safe] = replacement[safe]
         base = Image.fromarray(original)
