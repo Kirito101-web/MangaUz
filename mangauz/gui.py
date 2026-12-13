@@ -453,11 +453,11 @@ class MangaUzWindow(QMainWindow):
                     if not line.strip():
                         continue
                     import re
-                    match = re.match(r"^\\s*\\[(\\d+)\\]\\s*(.*?)\\s*$", line)
+                    match = re.match(r"^\s*\[(\d+)\]\s*(.*?)\s*$", line)
                     if match:
                         translated = translate_text(match.group(2), target_language=target)
                         translated_lines.append(f"[{match.group(1)}] {translated}")
-                result = "\\n".join(translated_lines)
+                result = "\n".join(translated_lines)
             else:
                 result = translate_text(text, target_language=target)
             self.translated_text.setPlainText(result)
