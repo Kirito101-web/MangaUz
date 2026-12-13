@@ -62,6 +62,8 @@ class MangaUzWindow(QMainWindow):
         self.page_index = 0
         self.page_count = 1
         self.page_image: Image.Image | None = None
+        self.cleaned_image: Image.Image | None = None
+        self.rendered_image: Image.Image | None = None
         self.detected_regions = []
         self.detected_bubbles = []
         self._build_ui()
@@ -99,8 +101,8 @@ class MangaUzWindow(QMainWindow):
             ("Bubble OCR", self.recognize_bubbles),
             ("Translate", self.translate),
             ("Segment", self.not_implemented),
-            ("Clean", self.not_implemented),
-            ("Render", self.not_implemented),
+            ("Clean", self.clean_bubbles),
+            ("Render", self.render_bubbles),
         ]:
             button = QPushButton(label)
             button.setMinimumHeight(36)
@@ -111,6 +113,11 @@ class MangaUzWindow(QMainWindow):
         self.auto_mode = QComboBox()
         self.auto_mode.addItems(["Automatic", "Manual"])
         action_row.addWidget(self.auto_mode)
+
+        export_png = QPushButton("Export PNG")
+        export_png.setMinimumHeight(36)
+        export_png.clicked.connect(self.export_rendered_image)
+        action_row.addWidget(export_png)
 
         translate_all = QPushButton("Translate All")
         translate_all.setMinimumHeight(36)
@@ -295,6 +302,8 @@ class MangaUzWindow(QMainWindow):
                 with Image.open(self.current_path) as opened:
                     image = opened.convert("RGB").copy()
             self.page_image = image
+            self.cleaned_image = None
+            self.rendered_image = None
             self.detected_regions = []
             self.detected_bubbles = []
             data = image.tobytes("raw", "RGB")
@@ -313,7 +322,11 @@ class MangaUzWindow(QMainWindow):
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
         if self.page_image is not None:
-            if self.detected_bubbles:
+            if self.rendered_image is not None:
+                display_image = self.rendered_image
+            elif self.cleaned_image is not None:
+                display_image = self.cleaned_image
+            elif self.detected_bubbles:
                 display_image = render_bubble_overlay(self.page_image, self.detected_bubbles)
             elif self.detected_regions:
                 display_image = render_region_overlay(self.page_image, self.detected_regions)
