@@ -15,13 +15,14 @@ MangaUz includes a command-line OCR tool and an early desktop workspace for load
 - Translate recognized text into Uzbek.
 - Save CLI OCR and translation results as UTF-8 text files.
 - Desktop interface with a project file list, manga page preview, page navigation, OCR and translation panels.
+- Experimental classical speech-bubble proposals for closed, light balloons, with page-relative masks and a review overlay.
 - Run automated tests with GitHub Actions on pushes and pull requests.
 
 ## Project status / Loyiha holati
 
 🚧 **Work in progress — MVP**
 
-The desktop interface is an initial UI milestone. Image/PDF loading, page preview, OCR and single-page translation are connected to the existing backend. Detect, Segment, Clean, Render and multi-page Translate All controls are currently placeholders; speech-bubble detection, inpainting and placing translated text back onto the manga page are not implemented yet. Manga OCR improves Japanese text recognition but does not provide word coordinates or solve translation placement.
+The desktop interface is an initial UI milestone. Image/PDF loading, page preview, OCR and single-page translation are connected to the existing backend. Text-region detection, Segment, Clean, Render and multi-page Translate All are still incomplete. The experimental Bubbles action proposes closed, light speech balloons using classical geometry; it does not yet detect borderless/dark balloons, captions or SFX. Inpainting and placing translated text back onto the manga page are not implemented yet. Manga OCR improves Japanese text recognition but does not provide word coordinates or solve translation placement.
 
 ## Requirements / Talablar
 
