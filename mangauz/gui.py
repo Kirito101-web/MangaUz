@@ -426,7 +426,7 @@ class MangaUzWindow(QMainWindow):
                 if recognized:
                     results.append(f"[{bubble.region_id}] {recognized}")
 
-            self.source_text.setPlainText("\\n".join(results))
+            self.source_text.setPlainText("\n".join(results))
             self.statusBar().showMessage(
                 f"Bubble OCR completed: {len(results)} non-empty bubbles"
             )
