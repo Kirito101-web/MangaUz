@@ -1,8 +1,7 @@
 """PySide6 desktop interface for MangaUz.
 
-This first UI milestone connects image/PDF loading, OCR and translation to the
-existing MangaUz backend. Detection, inpainting and text rendering are visual
-workflow placeholders until their processing engines are implemented.
+The desktop interface connects image/PDF loading, OCR, translation, bubble
+review, conservative cleanup preview and translated text rendering.
 """
 
 from __future__ import annotations
@@ -15,7 +14,7 @@ import numpy as np
 from PIL import Image
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage, QPixmap
-from PySide6.QtWidgets import (\n    QInputDialog,
+from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
     QFileDialog,
@@ -41,7 +40,9 @@ from mangauz.ocr import extract_text_from_image
 from mangauz.bubbles import detect_speech_bubbles, render_bubble_overlay
 from mangauz.ocr_regions import detect_ocr_regions
 from mangauz.layout import render_region_overlay
-from mangauz.translator import translate_text\nfrom mangauz.cleaning import build_bubble_text_mask, inpaint_bubble_text\nfrom mangauz.typesetting import parse_bubble_text, render_bubble_text
+from mangauz.translator import translate_text
+from mangauz.cleaning import build_bubble_text_mask, inpaint_bubble_text
+from mangauz.typesetting import parse_bubble_text, render_bubble_text
 
 
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"}
