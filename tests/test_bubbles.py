@@ -5,7 +5,7 @@ import unittest
 import numpy as np
 from PIL import Image, ImageDraw
 
-from mangauz.bubbles import detect_speech_bubbles
+from mangauz.bubbles import detect_speech_bubbles, render_bubble_overlay
 
 
 class SpeechBubbleDetectionTests(unittest.TestCase):
@@ -45,6 +45,13 @@ class SpeechBubbleDetectionTests(unittest.TestCase):
             self.assertEqual(region.mask.dtype, np.uint8)
             self.assertEqual(region.safe_mask.dtype, np.uint8)
             self.assertTrue(np.all(region.safe_mask <= region.mask))
+
+    def test_overlay_preserves_original_page_dimensions(self):
+        page = self.make_page()
+        regions = detect_speech_bubbles(page)
+        overlay = render_bubble_overlay(page, regions)
+        self.assertEqual(overlay.size, page.size)
+        self.assertEqual(page.getpixel((10, 10)), (255, 255, 255))
 
     def test_rejects_invalid_parameters(self):
         page = self.make_page()
