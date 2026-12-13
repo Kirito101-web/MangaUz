@@ -142,3 +142,20 @@ def detect_speech_bubbles(
         )
         for index, item in enumerate(proposals)
     ]
+
+
+
+def render_bubble_overlay(
+    image: Image.Image,
+    regions: list[BubbleRegion],
+) -> Image.Image:
+    """Draw review rectangles and IDs without altering the source image."""
+    from PIL import ImageDraw
+
+    overlay = image.convert("RGB").copy()
+    draw = ImageDraw.Draw(overlay)
+    for region in regions:
+        left, top, right, bottom = region.bbox
+        draw.rectangle((left, top, right - 1, bottom - 1), outline=(40, 210, 130), width=3)
+        draw.text((left + 3, max(0, top - 16)), str(region.region_id), fill=(20, 120, 70))
+    return overlay
