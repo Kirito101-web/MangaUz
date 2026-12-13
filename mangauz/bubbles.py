@@ -121,13 +121,13 @@ def detect_speech_bubbles(
     if reading_order == "manga":
         proposals.sort(
             key=lambda item: (
-                round(item[8] / max(1, width * 0.04)), -item[7]
+                round(item[8] / max(1, height * 0.04)), -item[7]
             )
         )
     else:
         proposals.sort(
             key=lambda item: (
-                round(item[8] / max(1, width * 0.04)), item[7]
+                round(item[8] / max(1, height * 0.04)), item[7]
             )
         )
 
