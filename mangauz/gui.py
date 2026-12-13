@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 import fitz
+import numpy as np
 from PIL import Image
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage, QPixmap
@@ -94,6 +95,7 @@ class MangaUzWindow(QMainWindow):
             ("Detect Text", self.detect_regions),
             ("Bubbles", self.detect_bubbles),
             ("Recognize", self.recognize),
+            ("Bubble OCR", self.recognize_bubbles),
             ("Translate", self.translate),
             ("Segment", self.not_implemented),
             ("Clean", self.not_implemented),
@@ -398,6 +400,41 @@ class MangaUzWindow(QMainWindow):
         finally:
             QApplication.restoreOverrideCursor()
 
+    def recognize_bubbles(self) -> None:
+        """Run Japanese OCR separately on each reviewed speech-bubble crop."""
+        if self.page_image is None:
+            self.statusBar().showMessage("Open an image or PDF first")
+            return
+        if not self.detected_bubbles:
+            self.statusBar().showMessage("Run Bubbles first, then review the candidates")
+            return
+
+        QApplication.setOverrideCursor(Qt.WaitCursor)
+        try:
+            page = np.asarray(self.page_image.convert("RGB"))
+            results = []
+            for bubble in self.detected_bubbles:
+                left, top, right, bottom = bubble.bbox
+                crop = page[top:bottom, left:right].copy()
+                safe = bubble.safe_mask[top:bottom, left:right] > 0
+                if crop.size == 0 or not np.any(safe):
+                    continue
+                crop[~safe] = 255
+                recognized = extract_text_from_image(
+                    Image.fromarray(crop), language="jpn"
+                ).strip()
+                if recognized:
+                    results.append(f"[{bubble.region_id}] {recognized}")
+
+            self.source_text.setPlainText("\n".join(results))
+            self.statusBar().showMessage(
+                f"Bubble OCR completed: {len(results)} non-empty bubbles"
+            )
+        except Exception as exc:
+            self.show_error(str(exc))
+        finally:
+            QApplication.restoreOverrideCursor()
+
     def translate(self) -> None:
         text = self.source_text.toPlainText().strip()
         if not text:
@@ -405,7 +442,10 @@ class MangaUzWindow(QMainWindow):
             return
         QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
-            result = translate_text(text)
+            target = {"O‘zbek": "uz", "English": "en", "Русский": "ru"}.get(
+                self.target_language.currentText(), "uz"
+            )
+            result = translate_text(text, target_language=target)
             self.translated_text.setPlainText(result)
             self.statusBar().showMessage("Translation completed")
         except Exception as exc:

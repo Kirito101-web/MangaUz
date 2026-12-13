@@ -5,7 +5,9 @@ from deep_translator import GoogleTranslator
 from config import TARGET_LANGUAGE
 
 
-def translate_text(text: str, source_language: str = "ja") -> str:
+def translate_text(
+    text: str, source_language: str = "ja", target_language: str | None = None
+) -> str:
     """Translate text into the configured target language using an online service."""
     cleaned = text.strip()
     if not cleaned:
@@ -13,7 +15,7 @@ def translate_text(text: str, source_language: str = "ja") -> str:
     try:
         return GoogleTranslator(
             source=source_language,
-            target=TARGET_LANGUAGE,
+            target=target_language or TARGET_LANGUAGE,
         ).translate(cleaned)
     except Exception as exc:
         raise RuntimeError(

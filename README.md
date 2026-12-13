@@ -15,6 +15,8 @@ MangaUz includes a command-line OCR tool and an early desktop workspace for load
 - Translate recognized text into Uzbek.
 - Save CLI OCR and translation results as UTF-8 text files.
 - Desktop interface with a project file list, manga page preview, page navigation, OCR and translation panels.
+- Experimental per-bubble OCR: runs Japanese OCR on each reviewed speech-bubble crop and labels results by bubble ID.
+- GUI target-language selection for Uzbek, English and Russian translation.
 - Experimental classical speech-bubble proposals for closed, light balloons, with page-relative masks and a review overlay.
 - Run automated tests with GitHub Actions on pushes and pull requests.
 
@@ -22,7 +24,7 @@ MangaUz includes a command-line OCR tool and an early desktop workspace for load
 
 🚧 **Work in progress — MVP**
 
-The desktop interface is an initial UI milestone. Image/PDF loading, page preview, OCR and single-page translation are connected to the existing backend. Text-region detection, Segment, Clean, Render and multi-page Translate All are still incomplete. The experimental Bubbles action proposes closed, light speech balloons using classical geometry; it does not yet detect borderless/dark balloons, captions or SFX. Inpainting and placing translated text back onto the manga page are not implemented yet. Manga OCR improves Japanese text recognition but does not provide word coordinates or solve translation placement.
+The desktop interface is an initial UI milestone. Image/PDF loading, page preview, OCR and single-page translation are connected to the existing backend. Text-region detection, Segment, Clean, Render and multi-page Translate All are still incomplete. The experimental Bubbles action proposes closed, light speech balloons using classical geometry; it does not yet detect borderless/dark balloons, captions or SFX. Inpainting and placing translated text back onto the manga page are not implemented yet. Bubble OCR uses the experimental geometry detector and may miss or incorrectly crop balloons; inspect candidates before using its text. Manga OCR improves Japanese text recognition but does not provide word coordinates or solve translation placement.
 
 ## Requirements / Talablar
 
@@ -65,7 +67,7 @@ Launch the desktop workspace:
 python run_gui.py
 ```
 
-Open one or more manga images or PDF files with **Open**. Select a file in the left panel, navigate PDF pages below the preview, then use **Recognize** and **Translate**. The first desktop version processes the selected page; the remaining workflow buttons will be connected in later milestones.
+Open one or more manga images or PDF files with **Open**. Select a file in the left panel, navigate PDF pages below the preview, then use **Recognize** for page OCR or **Bubble OCR** after reviewing **Bubbles** proposals. Choose the target language in the right panel before **Translate**. The first desktop version processes the selected page; the remaining workflow buttons will be connected in later milestones.
 
 ## CLI usage / Terminal orqali foydalanish
 
