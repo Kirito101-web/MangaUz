@@ -1,0 +1,45 @@
+name: Manga pipeline integration smoke test
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "mangauz/**"
+      - "scripts/public_manga_smoke.py"
+      - ".github/workflows/public-manga-smoke.yml"
+      - "requirements.txt"
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install Japanese OCR and CJK font
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-jpn fonts-noto-cjk
+      - name: Install MangaUz dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Run Japanese OCR, translation, bubble detection, cleanup and typesetting
+        run: python scripts/public_manga_smoke.py
+      - name: Upload processing outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: manga-pipeline-smoke-results
+          path: artifacts/public-manga-smoke/
+          if-no-files-found: error
+          retention-days: 14

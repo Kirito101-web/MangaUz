@@ -65,7 +65,9 @@ def extract_text_from_image(
 
     try:
         prepared = preprocess_image(image)
-        return pytesseract.image_to_string(prepared, lang=language).strip()
+        return pytesseract.image_to_string(
+            prepared, lang=language, config="--oem 1 --psm 11"
+        ).strip()
     except pytesseract.TesseractNotFoundError as exc:
         raise RuntimeError(
             "Tesseract was not found. Install it and ensure it is on PATH."

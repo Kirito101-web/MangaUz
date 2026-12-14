@@ -70,3 +70,38 @@ def inpaint_bubble_text(
     result = rgb.copy()
     result[active] = repaired[active]
     return Image.fromarray(result)
+
+
+def build_ocr_text_mask(
+    image: Image.Image,
+    regions,
+    bubbles: list[BubbleRegion],
+    *,
+    dilation: int = 3,
+) -> np.ndarray:
+    """Build a conservative mask from OCR word boxes, clipped to reviewed balloons.
+
+    Unlike thresholding every dark pixel in a balloon, this masks only pixels
+    around OCR-proposed text regions. Artwork not covered by an OCR proposal is
+    left untouched. The result is still a proposal and must be reviewed.
+    """
+    if dilation < 1 or dilation % 2 == 0:
+        raise ValueError("dilation must be a positive odd integer")
+    width, height = image.size
+    allowed = np.zeros((height, width), dtype=np.uint8)
+    for bubble in bubbles:
+        if bubble.safe_mask.shape != (height, width):
+            raise ValueError("Bubble mask dimensions must match the source image")
+        allowed = cv2.bitwise_or(allowed, bubble.safe_mask)
+
+    mask = np.zeros((height, width), dtype=np.uint8)
+    pad = dilation // 2
+    for region in regions:
+        x, y, w, h = region.bbox
+        x0, y0 = max(0, x - pad), max(0, y - pad)
+        x1, y1 = min(width, x + w + pad), min(height, y + h + pad)
+        if x1 <= x0 or y1 <= y0:
+            continue
+        mask[y0:y1, x0:x1] = 255
+
+    return cv2.bitwise_and(mask, allowed)

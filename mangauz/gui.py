@@ -41,7 +41,7 @@ from mangauz.bubbles import detect_speech_bubbles, render_bubble_overlay
 from mangauz.ocr_regions import detect_ocr_regions
 from mangauz.layout import render_region_overlay
 from mangauz.translator import translate_text
-from mangauz.cleaning import build_bubble_text_mask, inpaint_bubble_text
+from mangauz.cleaning import build_ocr_text_mask, inpaint_bubble_text
 from mangauz.typesetting import parse_bubble_text, render_bubble_text
 
 
@@ -514,15 +514,21 @@ class MangaUzWindow(QMainWindow):
         QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
             cleaned = self.page_image.copy()
-            combined = np.zeros((cleaned.height, cleaned.width), dtype=np.uint8)
             dilation = self.brush_size.value()
             if dilation % 2 == 0:
                 dilation += 1
-            for bubble in self.detected_bubbles:
-                combined = np.maximum(
-                    combined,
-                    build_bubble_text_mask(cleaned, bubble, dilation=dilation),
+            language = {"Japanese": "jpn", "English": "eng", "Chinese": "chi_sim"}.get(
+                self.source_language.currentText(), "jpn"
+            )
+            text_regions = detect_ocr_regions(cleaned, language=language)
+            combined = build_ocr_text_mask(
+                cleaned, text_regions, self.detected_bubbles, dilation=dilation
+            )
+            if not np.any(combined):
+                self.statusBar().showMessage(
+                    "No OCR text boxes found inside the detected balloons; page left unchanged"
                 )
+                return
             self.cleaned_image = inpaint_bubble_text(cleaned, combined)
             self.rendered_image = None
             self._show_page_image(self.cleaned_image)
