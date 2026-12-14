@@ -1,0 +1,44 @@
+name: Public manga sample smoke test
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "mangauz/**"
+      - "scripts/public_manga_smoke.py"
+      - ".github/workflows/public-manga-smoke.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install Tesseract Japanese OCR
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-jpn
+      - name: Install MangaUz dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Run public sample through OCR, translation, bubble detection and cleanup
+        run: python scripts/public_manga_smoke.py
+      - name: Upload sample and processing outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: public-manga-smoke-results
+          path: artifacts/public-manga-smoke/
+          if-no-files-found: warn
+          retention-days: 14
