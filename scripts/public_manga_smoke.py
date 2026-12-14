@@ -1,89 +1,111 @@
-"""Run MangaUz against a public-domain/CC0 manga-page sample in CI."""
+"""Exercise the end-to-end page pipeline with a deterministic Japanese fixture.
+
+This is an integration smoke test, not a real-manga quality benchmark. A
+synthetic fixture keeps CI deterministic and makes zero-result OCR/detection
+fail loudly instead of reporting a false green run.
+"""
 from __future__ import annotations
 
-import hashlib
 import json
 import sys
-import urllib.request
 from pathlib import Path
 
-# Make the repository root importable when this file is executed as a script.
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from PIL import Image
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
 
 from mangauz.bubbles import detect_speech_bubbles, render_bubble_overlay
 from mangauz.cleaning import build_bubble_text_mask, inpaint_bubble_text
 from mangauz.ocr import extract_text_from_image
 from mangauz.translator import translate_text
+from mangauz.typesetting import render_bubble_text
 
-SAMPLE_URL = (
-    "https://upload.wikimedia.org/wikipedia/commons/6/68/"
-    "Manga_page_publicdomainq.png"
-)
-EXPECTED_SHA1 = "2a18f6f9b501df659677689fa81410ba30c4692d"
 OUT = Path("artifacts/public-manga-smoke")
+FONT_CANDIDATES = (
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+    "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
+)
+FIXTURE_TEXT = ("こんにちは", "元気ですか")
+
+
+def _font(size: int) -> ImageFont.FreeTypeFont:
+    for candidate in FONT_CANDIDATES:
+        if Path(candidate).is_file():
+            return ImageFont.truetype(candidate, size=size)
+    raise RuntimeError("Noto CJK font missing; install fonts-noto-cjk in CI")
+
+
+def create_fixture() -> Image.Image:
+    """Create a clean page with two isolated speech balloons and Japanese text."""
+    page = Image.new("RGB", (1600, 1000), (35, 35, 35))
+    draw = ImageDraw.Draw(page)
+    font = _font(76)
+    balloons = ((120, 130, 740, 440), (860, 520, 1480, 830))
+    for box, text in zip(balloons, FIXTURE_TEXT):
+        draw.ellipse(box, fill="white", outline="black", width=12)
+        bounds = draw.textbbox((0, 0), text, font=font, stroke_width=0)
+        x = box[0] + (box[2] - box[0] - (bounds[2] - bounds[0])) // 2
+        y = box[1] + (box[3] - box[1] - (bounds[3] - bounds[1])) // 2 - bounds[1]
+        draw.text((x, y), text, font=font, fill="black")
+    return page
 
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    sample_path = OUT / "source.png"
-    request = urllib.request.Request(
-        SAMPLE_URL, headers={"User-Agent": "MangaUz-CI-smoke-test/1.0"}
-    )
-    with urllib.request.urlopen(request, timeout=45) as response:
-        payload = response.read()
-    digest = hashlib.sha1(payload).hexdigest()
-    if digest != EXPECTED_SHA1:
-        raise RuntimeError(f"Sample checksum mismatch: {digest}")
-    sample_path.write_bytes(payload)
-
-    with Image.open(sample_path) as source:
-        page = source.convert("RGB")
+    page = create_fixture()
     page.save(OUT / "source.png")
 
-    # Exercise Japanese OCR via the same Tesseract backend used by the CLI.
     japanese = extract_text_from_image(page, language="jpn", backend="tesseract")
     (OUT / "ocr-ja.txt").write_text(japanese + "\n", encoding="utf-8")
+    if not japanese.strip():
+        raise RuntimeError("OCR returned no text for the known Japanese fixture")
 
-    # Exercise translation separately; retain the OCR output if the public
-    # translation endpoint is temporarily unavailable.
-    translation_status = "skipped-empty-ocr"
+    translation_status = "unavailable"
     uzbek = ""
-    if japanese.strip():
-        try:
-            uzbek = translate_text(japanese, source_language="ja", target_language="uz")
-            translation_status = "success" if uzbek else "empty-response"
-        except RuntimeError as exc:
-            translation_status = f"unavailable: {exc}"
+    try:
+        uzbek = translate_text(japanese, source_language="ja", target_language="uz")
+        translation_status = "success" if uzbek.strip() else "empty-response"
+    except RuntimeError as exc:
+        translation_status = f"unavailable: {exc}"
     (OUT / "translation-uz.txt").write_text(uzbek + "\n", encoding="utf-8")
 
     bubbles = detect_speech_bubbles(page)
-    overlay = render_bubble_overlay(page, bubbles)
-    overlay.save(OUT / "bubble-overlay.png")
+    if len(bubbles) < 2:
+        raise RuntimeError(f"Expected at least 2 speech bubbles, detected {len(bubbles)}")
+    render_bubble_overlay(page, bubbles).save(OUT / "bubble-overlay.png")
 
     cleaned = page.copy()
-    cleanup_status = "skipped-no-bubbles"
-    if bubbles:
-        for bubble in bubbles:
-            mask = build_bubble_text_mask(page, bubble)
-            cleaned = inpaint_bubble_text(cleaned, mask)
-        cleanup_status = "completed"
+    mask_pixels = 0
+    for bubble in bubbles:
+        mask = build_bubble_text_mask(page, bubble)
+        mask_pixels += int(np.count_nonzero(mask))
+        cleaned = inpaint_bubble_text(cleaned, mask)
+    if mask_pixels == 0 or np.array_equal(np.asarray(cleaned), np.asarray(page)):
+        raise RuntimeError("Cleanup produced no changes on the known text fixture")
     cleaned.save(OUT / "cleaned-preview.png")
 
+    # Exercise the lettering renderer independently of online translation.
+    preview = render_bubble_text(
+        cleaned, bubbles, {1: "Salom!", 2: "Yaxshimisan?"}, font_size=54
+    )
+    preview.save(OUT / "typeset-preview.png")
+
     report = {
-        "sample_url": SAMPLE_URL,
-        "sample_sha1": digest,
+        "fixture": "synthetic-japanese-speech-bubbles",
         "image_size": list(page.size),
         "ocr_backend": "tesseract",
         "ocr_characters": len(japanese),
-        "ocr_nonempty": bool(japanese.strip()),
+        "ocr_nonempty": True,
+        "ocr_expected_terms_found": [term for term in FIXTURE_TEXT if term in japanese],
         "translation_status": translation_status,
         "translation_characters": len(uzbek),
         "bubble_count": len(bubbles),
-        "cleanup_status": cleanup_status,
-        "note": "Smoke test only; visual review is required before quality claims.",
+        "cleanup_status": "completed",
+        "cleanup_mask_pixels": mask_pixels,
+        "typesetting_status": "completed",
+        "note": "Synthetic integration fixture only; real-page quality benchmark is separate.",
     }
     (OUT / "report.json").write_text(
         json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
