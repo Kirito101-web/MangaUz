@@ -12,6 +12,7 @@ MangaUz includes a command-line OCR tool and an early desktop workspace for load
 - Use manga-specialized Manga OCR for Japanese when the optional backend is installed.
 - Keep Tesseract as a lightweight fallback and for other configured source languages.
 - Process individual image files and selected PDF page ranges.
+- Export ordered page-image sequences to PDF or CBZ through the tested Python export API.
 - Translate recognized text into Uzbek.
 - Save CLI OCR and translation results as UTF-8 text files.
 - Desktop interface with a project file list, manga page preview, page navigation, OCR and translation panels.
@@ -24,7 +25,7 @@ MangaUz includes a command-line OCR tool and an early desktop workspace for load
 
 🚧 **Work in progress — MVP**
 
-The desktop interface is an early MVP. Image/PDF loading, page preview, OCR, translation, bubble review, conservative cleanup preview, horizontal text rendering and single-page PNG export are connected. Text-region detection is experimental; Segment and multi-page Translate All are not implemented. Bubbles proposes closed, light speech balloons using classical geometry and may miss borderless/dark balloons, narration boxes or SFX. Clean uses a threshold-based mask and Telea inpainting; its brush-size control expands the mask, but it can still erase illustration details, so inspect the result before exporting. Render places translated `[bubble_id]` lines inside safe bubble interiors. Choose a `.ttf` or `.otf` font file if the default font lacks Uzbek or other required glyphs. Vertical/curved typesetting, neural text segmentation/inpainting and full-volume PDF/CBZ export are not implemented. Bubble OCR may miss or incorrectly crop balloons; review candidates and OCR text before translation.
+The desktop interface is an early MVP. Image/PDF loading, page preview, OCR, translation, bubble review, conservative cleanup preview, horizontal text rendering and single-page PNG export are connected. Text-region detection is experimental; Segment and multi-page Translate All are not implemented. Bubbles proposes closed, light speech balloons using classical geometry and may miss borderless/dark balloons, narration boxes or SFX. Clean uses a threshold-based mask and Telea inpainting; its brush-size control expands the mask, but it can still erase illustration details, so inspect the result before exporting. Render places translated `[bubble_id]` lines inside safe bubble interiors. Choose a `.ttf` or `.otf` font file if the default font lacks Uzbek or other required glyphs. Vertical/curved typesetting, neural text segmentation/inpainting and GUI-integrated full-volume export are not implemented. The core PDF/CBZ export helpers are available in `mangauz.export`; the desktop export workflow still needs to be connected. Bubble OCR may miss or incorrectly crop balloons; review candidates and OCR text before translation.
 
 ## Requirements / Talablar
 
@@ -96,6 +97,15 @@ python main.py manga-volume.pdf --pages 3-8 --translate --output output/pages-3-
 ```
 
 ## Tests / Testlar
+
+Multi-page export API (for callers that already have processed PIL page images):
+
+```python
+from mangauz.export import export_pdf, export_cbz
+
+export_pdf(processed_pages, "output/volume.pdf")
+export_cbz(processed_pages, "output/volume.cbz")
+```
 
 Run the test suite locally:
 
