@@ -57,7 +57,16 @@ def main() -> None:
     page = create_fixture()
     page.save(OUT / "source.png")
 
-    japanese = extract_text_from_image(page, language="jpn", backend="tesseract")
+    # OCR each balloon interior separately: page-level segmentation can miss sparse
+    # Japanese lettering surrounded by large blank regions.
+    balloon_crops = (
+        page.crop((160, 170, 700, 400)),
+        page.crop((900, 560, 1440, 790)),
+    )
+    japanese = "\\n".join(
+        extract_text_from_image(crop, language="jpn", backend="tesseract")
+        for crop in balloon_crops
+    ).strip()
     (OUT / "ocr-ja.txt").write_text(japanese + "\n", encoding="utf-8")
     if not japanese.strip():
         raise RuntimeError("OCR returned no text for the known Japanese fixture")
