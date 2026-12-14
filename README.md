@@ -24,7 +24,7 @@ MangaUz includes a command-line OCR tool and an early desktop workspace for load
 
 🚧 **Work in progress — MVP**
 
-The desktop interface is an initial UI milestone. Image/PDF loading, page preview, OCR and single-page translation are connected to the existing backend. Text-region detection, Segment and multi-page Translate All are still incomplete. Clean now offers a conservative review-based inpainting preview, Render places translated `[bubble_id]` lines inside the matching safe bubble interiors, and Export PNG saves a processed page copy. These are experimental classical baselines; inspect the result carefully. The experimental Bubbles action proposes closed, light speech balloons using classical geometry; it does not yet detect borderless/dark balloons, captions or SFX. Inpainting and placing translated text back onto the manga page are not implemented yet. Bubble OCR uses the experimental geometry detector and may miss or incorrectly crop balloons; inspect candidates before using its text. Manga OCR improves Japanese text recognition but does not provide word coordinates or solve translation placement.
+The desktop interface is an early MVP. Image/PDF loading, page preview, OCR, translation, bubble review, conservative cleanup preview, horizontal text rendering and single-page PNG export are connected. Text-region detection is experimental; Segment and multi-page Translate All are not implemented. Bubbles proposes closed, light speech balloons using classical geometry and may miss borderless/dark balloons, narration boxes or SFX. Clean uses a threshold-based mask and Telea inpainting; its brush-size control expands the mask, but it can still erase illustration details, so inspect the result before exporting. Render places translated `[bubble_id]` lines inside safe bubble interiors. Choose a `.ttf` or `.otf` font file if the default font lacks Uzbek or other required glyphs. Vertical/curved typesetting, neural text segmentation/inpainting and full-volume PDF/CBZ export are not implemented. Bubble OCR may miss or incorrectly crop balloons; review candidates and OCR text before translation.
 
 ## Requirements / Talablar
 
@@ -67,7 +67,7 @@ Launch the desktop workspace:
 python run_gui.py
 ```
 
-Open one or more manga images or PDF files with **Open**. Select a file in the left panel, navigate PDF pages below the preview, then use **Recognize** for page OCR or **Bubble OCR** after reviewing **Bubbles** proposals. Choose the target language in the right panel before **Translate**. The first desktop version processes the selected page; the remaining workflow buttons will be connected in later milestones.
+Open one or more manga images or PDF files with **Open**. Select a file in the left panel and navigate PDF pages below the preview. Use **Bubbles**, review the proposals, then **Bubble OCR** for per-bubble Japanese recognition. Choose the target language and press **Translate**. Use **Clean** to preview text removal, adjust the brush-size control to widen the mask, choose a font file if needed, then press **Render** and **Export PNG**. The workflow currently processes one page at a time.
 
 ## CLI usage / Terminal orqali foydalanish
 
