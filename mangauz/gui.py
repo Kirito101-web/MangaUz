@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
     QFileDialog,
-    QFontComboBox,
+    QLineEdit,
     QHBoxLayout,
     QLabel,
     QListWidget,
@@ -199,12 +199,15 @@ class MangaUzWindow(QMainWindow):
         right_layout.addWidget(self.translated_text, 1)
 
         font_row = QHBoxLayout()
-        self.font_box = QFontComboBox()
-        self.font_box.setCurrentFont(self.font_box.currentFont())
+        self.font_path_edit = QLineEdit()
+        self.font_path_edit.setPlaceholderText("Font file (.ttf / .otf)")
+        browse_font = QPushButton("Browse")
+        browse_font.clicked.connect(self.choose_font)
         self.font_size = QSpinBox()
         self.font_size.setRange(6, 72)
         self.font_size.setValue(14)
-        font_row.addWidget(self.font_box, 1)
+        font_row.addWidget(self.font_path_edit, 1)
+        font_row.addWidget(browse_font)
         font_row.addWidget(self.font_size)
         right_layout.addLayout(font_row)
 
@@ -220,8 +223,8 @@ class MangaUzWindow(QMainWindow):
 
         right_layout.addWidget(QLabel("Inpainting brush size"))
         self.brush_size = QSlider(Qt.Horizontal)
-        self.brush_size.setRange(1, 40)
-        self.brush_size.setValue(8)
+        self.brush_size.setRange(1, 21)
+        self.brush_size.setValue(5)
         right_layout.addWidget(self.brush_size)
 
         right_panel.setMinimumWidth(260)
@@ -238,7 +241,7 @@ class MangaUzWindow(QMainWindow):
         self.setStyleSheet("""
             QMainWindow, QWidget { background: #202127; color: #e7e7eb; }
             QToolBar { background: #292b33; border: 0; spacing: 8px; padding: 7px; }
-            QPushButton, QComboBox, QSpinBox, QFontComboBox {
+            QPushButton, QComboBox, QSpinBox, QLineEdit {
                 background: #343741; border: 1px solid #4a4e59;
                 border-radius: 5px; padding: 7px 10px; color: #f1f1f4;
             }
@@ -495,6 +498,14 @@ class MangaUzWindow(QMainWindow):
             self.recognize()
             self.translate()
 
+    def choose_font(self) -> None:
+        """Choose a font file that supports Uzbek and other required glyphs."""
+        path, _ = QFileDialog.getOpenFileName(
+            self, "Choose font", "", "Font files (*.ttf *.otf *.ttc)"
+        )
+        if path:
+            self.font_path_edit.setText(path)
+
     def clean_bubbles(self) -> None:
         """Preview heuristic bubble cleanup without changing the original page."""
         if self.page_image is None or not self.detected_bubbles:
@@ -504,8 +515,14 @@ class MangaUzWindow(QMainWindow):
         try:
             cleaned = self.page_image.copy()
             combined = np.zeros((cleaned.height, cleaned.width), dtype=np.uint8)
+            dilation = self.brush_size.value()
+            if dilation % 2 == 0:
+                dilation += 1
             for bubble in self.detected_bubbles:
-                combined = np.maximum(combined, build_bubble_text_mask(cleaned, bubble))
+                combined = np.maximum(
+                    combined,
+                    build_bubble_text_mask(cleaned, bubble, dilation=dilation),
+                )
             self.cleaned_image = inpaint_bubble_text(cleaned, combined)
             self.rendered_image = None
             self._show_page_image(self.cleaned_image)
@@ -526,13 +543,15 @@ class MangaUzWindow(QMainWindow):
         if not translations:
             self.statusBar().showMessage("Translate bubble OCR first; expected [ID] text lines")
             return
-        base = self.cleaned_image or self.page_image
+        base = self.cleaned_image if self.cleaned_image is not None else self.page_image
         try:
+            font_path = self.font_path_edit.text().strip() or None
             self.rendered_image = render_bubble_text(
                 base,
                 self.detected_bubbles,
                 translations,
                 font_size=self.font_size.value(),
+                font_path=font_path,
                 outline=self.outline_button.isChecked(),
             )
             self._show_page_image(self.rendered_image)
@@ -543,7 +562,11 @@ class MangaUzWindow(QMainWindow):
             self.show_error(str(exc))
 
     def export_rendered_image(self) -> None:
-        image = self.rendered_image or self.cleaned_image
+        image = (
+            self.rendered_image
+            if self.rendered_image is not None
+            else self.cleaned_image
+        )
         if image is None:
             self.statusBar().showMessage("Clean or render a page before exporting")
             return
